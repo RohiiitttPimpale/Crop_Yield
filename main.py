@@ -42,8 +42,8 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=2)  # Session timeout
 # Security extensions
 csrf = CSRFProtect(app)
 limiter = Limiter(
-    app,
     key_func=get_remote_address,
+    app=app,
     default_limits=["500 per hour", "50 per minute"],
     storage_uri="memory://"
 )
@@ -273,7 +273,7 @@ def login():
         else:
             flash('Invalid email or password.', 'error')
 
-    return render_template('login-page.html', form=form)
+    return render_template('login.html', form=form)
 
 @app.route('/logout')
 @login_required
@@ -351,7 +351,7 @@ def yield_predictor():
             error_message = f"Prediction error: {str(e)}"
             app.logger.error(f'Prediction error for user {current_user.id}: {e}')
 
-    return render_template('yield-predictor.html', 
+    return render_template('yield_predictor.html', 
                          form=form, 
                          prediction=prediction_result, 
                          error=error_message)
@@ -403,17 +403,16 @@ def user_stats():
 # Error handlers
 @app.errorhandler(404)
 def not_found_error(error):
-    return render_template('errors/404.html'), 404
+    return 'Page not found', 404
 
 @app.errorhandler(500)
 def internal_error(error):
     db.session.rollback()
-    return render_template('errors/500.html'), 500
+    return 'Internal server error', 500
 
 @app.errorhandler(429)
 def rate_limit_handler(e):
-    flash('Too many requests. Please slow down and try again later.', 'error')
-    return render_template('errors/429.html'), 429
+    return 'Too many requests. Please slow down and try again later.', 429
 
 # Security headers middleware
 @app.after_request
